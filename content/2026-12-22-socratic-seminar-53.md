@@ -30,7 +30,12 @@ If you can't make it to the main event please join us at Lutz Tavern around 9PM 
 
 - **6:30pm - 7:00pm:** Arrive, socialize, and grab some food.
 - **7:00pm - 7:10pm:** Spaces Explorer Presentation by C.
-- **7:10pm - 7:40pm:** Portland.HODL Discussion + Demo, SHRINCSnet and [shrincs.review](https://shrincs.review/)
+- **7:10pm - 7:40pm:** Portland.HODL Discussion + Demo, [SHRINCSnet](https://shrincsnet.com/) and [shrincs.review](https://shrincs.review/)
+  - [First Fedimint SHRINCS transaction](https://x.com/EricSirion/status/2131907168463110537) (elsirion)
+  - [SHRINCS multisig spend, coordinated over nostr](https://x.com/jarolrod/status/2131396220971069889) (jarolrod)
+  - [Stateful SHRINCS + P-521 signing on a Ledger in 2.1 seconds](https://x.com/Rob1Ham/status/2130891307447177674) (Rob Hamilton)
+  - [SeedSigner signs with SHRINCS and P-521 within hours of launch](https://x.com/PortlandHODL/status/2130866143598666197) (Portland.HODL)
+  - [Hashcover activated, plus 19 new post-quantum Lightning channels](https://x.com/evankaloudis/status/2131865682060910745) (Evan Kaloudis)
 - **7:40pm - 8:30pm:** Developer Topics and Discussion
 
 ## Bitcoin Dev News
@@ -63,6 +68,9 @@ If you can't make it to the main event please join us at Lutz Tavern around 9PM 
   - Keeps standalone secp256k1 in P2MR: spend cheaply as today, with P-521 or SHRINCS leaves as fallback
   - P-521 overloads `CHECKSIG` (66-byte keys, 131-byte signatures); SHRINCS gets its own opcode
   - Matt Corallo's objection: the fallback only helps if public keys stay hidden, but xpubs are shared with hardware wallets, multisig co-signers, and L2s
+  - [Greg Maxwell prefers Hashstone over Waystone](https://x.com/jamesob/status/2135261666510008360): "(IMO) clearly superior, more bitcoin-aligned, and more publicly acceptable" ([full post](https://delvingbitcoin.org/t/hashstone-hashcover-p-521/3835/142))
+    - Says the choice to use secp256k1 alone belongs to users and wallets, not consensus rules
+    - Sees [bad nonces, bad key generation, and reused SHRINCS state](https://delvingbitcoin.org/t/hashstone-hashcover-p-521/3835/57) as bigger risks than people choosing secp256k1
   - BIP drafts in progress; binaries planned for Bitcoin Core, rbitcoin, and libbitcoin
 - [Waystone: Bitcoin Cryptography Upgrade Proposal](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) (sipa, 2026-12-17)
   - P2MR with a single leaf type; a key prefix byte selects P-521, SHRINCS, or a hybrid, each with optional secp256k1
@@ -70,6 +78,14 @@ If you can't make it to the main event please join us at Lutz Tavern around 9PM 
   - Drops the earlier Tripwire and mandatory SHRINCS backup branches after community push-back
   - SHRINCS signatures: 5,777 bytes stateless, 548 to 4,615 bytes stateful
   - Main debate: should consensus rules or wallet policy decide whether secp256k1 can be used alone?
+- [Anthropic: Notes on a Design for a Bitcoin Cryptography Upgrade](https://github.com/anthropics/crypto-notes/tree/main/notes/000011-bitcoin-upgrade) (written by Claude, 2026-12-22)
+  - A review with suggested rules, not a rival proposal; it covers the [earlier design by Poinsot and others](https://delvingbitcoin.org/t/design-for-a-bitcoin-cryptography-upgrade/3338), which still had the Tripwire
+  - The Tripwire is effectively optional: publish the SHRINCS half of a hybrid key and P-521 alone still spends after disabling
+  - Channels need more than a backup leaf: exits must be pre-signed for the SHRINCS leaf too, or either side can freeze the funds
+  - A backup leaf can spend from day one, so hardware wallets must check it as well as the everyday leaf
+  - Don't port BIP340 to P-521 line by line: a 256-bit nonce leaks the private key from a single signature
+  - Two-input payments per block: about 4,700 with Taproot, 3,400 with P-521, and 320 with stateless SHRINCS
+  - Includes 156 test vectors for SHRINCS verifiers, plus Lean proofs for some of the theorems
 
 ## LN Dev News
 
