@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canonical Output Descriptors</title>
+<meta name="description" content="A draft BIP that gives every output script descriptor one standard spelling, so matching wallet backups have matching checksums.">
+<style>
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --muted: #5c5c5c;
+  --line: #d6d6d2;
+  --accent: #B35F00;
+  --accent-soft: #fff1de;
+  --bad: #b3261e;
+  --bad-soft: #fde8e6;
+  --good: #1e7a3c;
+  --good-soft: #e3f4e8;
+  --tor: #6b4fa8;
+  --tor-soft: #efe9fa;
+  --code-bg: #f1f0ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121212;
+    --surface: #1a1a1a;
+    --text: #e8e8e6;
+    --muted: #a3a3a0;
+    --line: #3a3a38;
+    --accent: #FF9900;
+    --accent-soft: #33240d;
+    --bad: #ff8a80;
+    --bad-soft: #3a1a18;
+    --good: #7fd69a;
+    --good-soft: #15301f;
+    --tor: #b9a2f0;
+    --tor-soft: #251d38;
+    --code-bg: #222220;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1a1a1a;
+  --text: #e8e8e6;
+  --muted: #a3a3a0;
+  --line: #3a3a38;
+  --accent: #FF9900;
+  --accent-soft: #33240d;
+  --bad: #ff8a80;
+  --bad-soft: #3a1a18;
+  --good: #7fd69a;
+  --good-soft: #15301f;
+  --tor: #b9a2f0;
+  --tor-soft: #251d38;
+  --code-bg: #222220;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; font-size: 0.92em; }
+
+.deck { min-height: 100%; display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted);
+}
+.topbar a { color: var(--accent); text-decoration: none; }
+.topbar a:hover { text-decoration: underline; }
+
+main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.slide { display: none; width: 100%; max-width: 980px; }
+.slide.active { display: block; animation: fade 0.25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slide.active { animation: none; } }
+
+.eyebrow { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 8px; }
+h1 { font-size: clamp(28px, 5vw, 48px); line-height: 1.12; margin: 0 0 16px; }
+h2 { font-size: clamp(22px, 3.4vw, 32px); line-height: 1.2; margin: 0 0 16px; }
+p.lead { font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 46em; margin: 0 0 16px; }
+ul.points { font-size: clamp(16px, 2vw, 19px); padding-left: 1.2em; margin: 0; }
+ul.points li { margin: 0 0 10px; }
+.meta { color: var(--muted); font-size: 15px; margin-top: 24px; }
+
+.figure {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 16px; margin: 8px 0 16px; overflow-x: auto;
+}
+.figure svg { display: block; width: 100%; height: auto; min-width: 560px; }
+.caption { color: var(--muted); font-size: 15px; margin: 0; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card h3 { margin: 0 0 6px; font-size: 17px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+pre.diff {
+  background: var(--code-bg); border-radius: 10px; padding: 14px 16px; margin: 0 0 16px;
+  font-size: clamp(12px, 1.6vw, 15px); line-height: 1.55; overflow-x: auto;
+}
+pre.diff .del { color: var(--bad); }
+pre.diff .add { color: var(--good); }
+pre.diff .ctx { color: var(--muted); }
+
+.nav {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  padding: 12px 16px 20px;
+}
+.nav button {
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 16px; font-size: 15px; cursor: pointer; min-width: 92px;
+}
+.nav button:hover:not(:disabled) { border-color: var(--accent); }
+.nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav button:disabled { opacity: 0.4; cursor: default; }
+.counter { color: var(--muted); font-size: 14px; min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* SVG theming */
+.svg-text { fill: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.svg-muted { fill: var(--muted); }
+.svg-box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.svg-us { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.svg-tor { fill: var(--tor-soft); stroke: var(--tor); stroke-width: 2; }
+.svg-bad { fill: var(--bad-soft); stroke: var(--bad); stroke-width: 2; }
+.svg-good { fill: var(--good-soft); stroke: var(--good); stroke-width: 2; }
+.svg-life { stroke: var(--line); stroke-width: 2; stroke-dasharray: 4 5; }
+.svg-arrow { stroke: var(--text); stroke-width: 2; fill: none; }
+.svg-arrow-bad { stroke: var(--bad); stroke-width: 2.5; fill: none; }
+.svg-arrow-tor { stroke: var(--tor); stroke-width: 2; fill: none; }
+.svg-arrow-good { stroke: var(--good); stroke-width: 2.5; fill: none; }
+.fill-text { fill: var(--text); }
+.fill-bad { fill: var(--bad); }
+.fill-tor { fill: var(--tor); }
+.fill-good { fill: var(--good); }
+.fill-accent { fill: var(--accent); }
+
+@media (max-width: 600px) {
+  .topbar .hint { display: none; }
+  main { align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="deck">
+  <div class="topbar">
+    <a href="/socratic-seminar-53/">← Socratic Seminar #53</a>
+    <span class="hint">← → or space to navigate</span>
+  </div>
+
+  <main>
+    <!-- 1. Title -->
+    <section class="slide active" aria-label="Slide 1">
+      <p class="eyebrow">Draft BIP · bitcoin/bips #2422</p>
+      <h1>Canonical descriptors: same wallet, same string, same checksum</h1>
+      <p class="lead">An output descriptor can be written many valid ways, each with its own checksum. This draft picks one spelling, so two backups of a wallet can be compared directly.</p>
+      <p class="meta">Author: Craig Raw (Sparrow) · Posted 2026-12-01 · <a href="https://github.com/craigraw/bips/blob/canonical-descriptor/bip-canonical-descriptor.md" style="color:var(--accent)">draft</a> · <a href="https://github.com/bitcoin/bips/pull/2422" style="color:var(--accent)">PR #2422</a> · <a href="https://groups.google.com/g/bitcoindev/c/RAgajcn-gp4" style="color:var(--accent)">mailing list</a></p>
+    </section>
+
+    <!-- 2. The problem -->
+    <section class="slide" aria-label="Slide 2">
+      <p class="eyebrow">The problem</p>
+      <h2>Your backup doesn't match, and that tells you nothing</h2>
+      <ul class="points">
+        <li><strong>Descriptors are the backup.</strong> For multisig they are printed, engraved, saved as QR codes, and may be read years later by an heir.</li>
+        <li><strong>People have to compare them:</strong> did the restored wallet match? Do all cosigners hold the same wallet?</li>
+        <li><strong>One wallet has many spellings:</strong> <code>48'</code> or <code>48h</code>, <code>DEADBEEF</code> or <code>deadbeef</code>, and any key order inside <code>sortedmulti()</code>.</li>
+        <li><strong>The BIP380 checksum covers the text,</strong> not the wallet, so every spelling gets a different one.</li>
+        <li><strong>Wallets already sort keys, but differently:</strong> by derived public key, by text, with or without the key origin, or not at all.</li>
+      </ul>
+    </section>
+
+    <!-- 3. The fix -->
+    <section class="slide" aria-label="Slide 3">
+      <p class="eyebrow">The fix</p>
+      <h2>Two backups of one 2-of-3, one canonical form</h2>
+      <div class="figure">
+        <svg viewBox="0 0 760 440" style="max-width:740px;margin:0 auto" role="img" aria-labelledby="cf-title">
+          <title id="cf-title">Two exports of the same 2-of-3 wallet list the three cosigners in different orders and use different hardened markers, so their checksums are xmwawk45 and tj77jlvt. Canonicalizing either one sorts the cosigners by fingerprint, writes h, and gives the same checksum, jecfc8v2.</title>
+          <defs><marker id="cf-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fill-text"/></marker></defs>
+          <rect x="20" y="10" width="300" height="190" rx="10" class="svg-box"/><text x="170" y="35" text-anchor="middle" class="svg-text" font-size="15" font-weight="700">Backup A</text><rect x="35" y="48" width="270" height="30" rx="5" class="svg-us"/><text x="170" y="68" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[b7868815</tspan>/48'/0'/0'/2']xpub6FA5r…</text><rect x="35" y="84" width="270" height="30" rx="5" class="svg-tor"/><text x="170" y="104" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[1cf0bf7e</tspan>/48'/0'/0'/2']xpub6FL8F…</text><rect x="35" y="120" width="270" height="30" rx="5" class="svg-good"/><text x="170" y="140" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[4fc1dd4a</tspan>/48'/0'/0'/2']xpub6EebM…</text><text x="170" y="182" text-anchor="middle" class="svg-text fill-bad" font-size="17" font-weight="700">#xmwawk45</text><rect x="440" y="10" width="300" height="190" rx="10" class="svg-box"/><text x="590" y="35" text-anchor="middle" class="svg-text" font-size="15" font-weight="700">Backup B</text><rect x="455" y="48" width="270" height="30" rx="5" class="svg-good"/><text x="590" y="68" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[4fc1dd4a</tspan>/48h/0h/0h/2h]xpub6EebM…</text><rect x="455" y="84" width="270" height="30" rx="5" class="svg-us"/><text x="590" y="104" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[b7868815</tspan>/48h/0h/0h/2h]xpub6FA5r…</text><rect x="455" y="120" width="270" height="30" rx="5" class="svg-tor"/><text x="590" y="140" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[1cf0bf7e</tspan>/48h/0h/0h/2h]xpub6FL8F…</text><text x="590" y="182" text-anchor="middle" class="svg-text fill-bad" font-size="17" font-weight="700">#tj77jlvt</text>
+          <text x="380" y="112" text-anchor="middle" class="svg-text fill-bad" font-size="30" font-weight="700">≠</text>
+          <line x1="170" y1="202" x2="270" y2="238" class="svg-arrow" marker-end="url(#cf-ah)"/>
+          <line x1="590" y1="202" x2="490" y2="238" class="svg-arrow" marker-end="url(#cf-ah)"/>
+          <text x="380" y="222" text-anchor="middle" class="svg-text svg-muted" font-size="13">canonicalize</text>
+          <rect x="230" y="242" width="300" height="190" rx="10" class="svg-box"/><text x="380" y="267" text-anchor="middle" class="svg-text" font-size="15" font-weight="700">Canonical form of both</text><rect x="245" y="280" width="270" height="30" rx="5" class="svg-tor"/><text x="380" y="300" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[1cf0bf7e</tspan>/48h/0h/0h/2h]xpub6FL8F…</text><rect x="245" y="316" width="270" height="30" rx="5" class="svg-good"/><text x="380" y="336" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[4fc1dd4a</tspan>/48h/0h/0h/2h]xpub6EebM…</text><rect x="245" y="352" width="270" height="30" rx="5" class="svg-us"/><text x="380" y="372" text-anchor="middle" class="svg-text" font-size="12.5"><tspan font-weight="700">[b7868815</tspan>/48h/0h/0h/2h]xpub6FA5r…</text><text x="380" y="414" text-anchor="middle" class="svg-text fill-good" font-size="17" font-weight="700">#jecfc8v2</text>
+        </svg>
+      </div>
+      <p class="caption"><code>wsh(sortedmulti(2,…))</code> from the draft's first test vector, with xpubs and the <code>/&lt;0;1&gt;/*</code> suffix cut for space. The draft gives only the final checksum; A and B were computed for this deck.</p>
+    </section>
+
+    <!-- 4. The rules -->
+    <section class="slide" aria-label="Slide 4">
+      <p class="eyebrow">The rules</p>
+      <h2>Sort only where order means nothing</h2>
+      <div class="cards">
+        <div class="card"><h3>Hardened steps use h</h3><p>Some shell quoting silently removes the apostrophe, which turns a hardened path into an unhardened one.</p></div>
+        <div class="card"><h3>Lowercase, no padding</h3><p>Lowercase hex and Bech32, no whitespace, no leading zeros. Base58 is left as is.</p></div>
+        <div class="card"><h3>Sorted as text</h3><p>Keys in <code>sortedmulti()</code>, <code>sortedmulti_a()</code> and <code>musig()</code>, the two children of each <code>tr()</code> branch, and annotations.</p></div>
+        <div class="card"><h3>Never reordered</h3><p><code>multi()</code> keys, because order changes the address. <code>&lt;0;1&gt;</code> tuples, because swapping them swaps receive and change.</p></div>
+        <div class="card"><h3>X-only in taproot</h3><p>Compressed keys in taproot positions become x-only, except <code>musig()</code> participants.</p></div>
+        <div class="card"><h3>Nothing added or lost</h3><p>Key origins, private keys and unknown annotations all stay. Canonical does not mean safe to share.</p></div>
+      </div>
+    </section>
+
+    <!-- 5. Design choice -->
+    <section class="slide" aria-label="Slide 5">
+      <p class="eyebrow">Design choice</p>
+      <h2>Why sort the text and not the derived keys?</h2>
+      <ul class="points">
+        <li><strong>Derived keys have no single order.</strong> Two xpubs can sort one way at index 0 and the other way at index 1, so everyone would also have to agree on an index.</li>
+        <li><strong>Text needs no elliptic curve math.</strong> Canonicalization is string handling and derives no keys.</li>
+        <li><strong>People can check it by eye.</strong> The key origin comes first, so cosigners line up by master fingerprint: <code>1cf0…</code>, <code>4fc1…</code>, <code>b786…</code></li>
+        <li><strong>The cost:</strong> paths compare as characters, so <code>/9h</code> sorts after <code>/48h</code>.</li>
+        <li><strong>The key origin affects the order,</strong> so a backup with fingerprints and one without can still differ.</li>
+      </ul>
+    </section>
+
+    <!-- 6. Limits -->
+    <section class="slide" aria-label="Slide 6">
+      <p class="eyebrow">Limits</p>
+      <h2>It is not a wallet ID</h2>
+      <ul class="points">
+        <li><strong>Same canonical form means same scripts. The reverse isn't true.</strong> These still differ for one wallet: xpub depth, missing key origins, annotations, private keys, and one multipath descriptor or two separate ones.</li>
+        <li><strong>Some valid descriptors have no canonical form:</strong> for example <code>xpub…/3h/4h/5h/*</code>, with hardened steps after an xpub. A final <code>/*h</code> is fine.</li>
+        <li><strong>The 40-bit checksum catches typos.</strong> It is not collision-resistant.</li>
+        <li><strong>Exporters get separate advice:</strong> include known key origins, stop at the last hardened step, and use one <code>&lt;0;1&gt;</code> descriptor for receive and change.</li>
+      </ul>
+      <p class="meta">Craig Raw calls the draft a "stepping stone" toward a wallet identifier for communication between wallets.</p>
+    </section>
+
+    <!-- 7. Adoption -->
+    <section class="slide" aria-label="Slide 7">
+      <p class="eyebrow">Adoption and status</p>
+      <h2>No consensus change, but some surprises for users</h2>
+      <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))">
+        <div class="card"><h3>Parsers don't tighten</h3><p>Wallets must keep accepting every valid spelling. Scripts and addresses don't change.</p></div>
+        <div class="card"><h3>Old backups may look different</h3><p>A new export can have a new string and checksum for the same wallet. Wallets should warn users.</p></div>
+        <div class="card"><h3>Leave device registrations alone</h3><p>Reordering keys breaks a BIP388 policy's proof of registration, so use the canonical form only for export, display and comparison.</p></div>
+        <div class="card"><h3>Status</h3><p>Open PR with no BIP number yet. Test vectors are included; the reference implementation is "to be provided."</p></div>
+      </div>
+    </section>
+
+    <!-- 8. Discussion -->
+    <section class="slide" aria-label="Slide 8">
+      <p class="eyebrow">Discussion</p>
+      <h2>Questions for the room</h2>
+      <ul class="points">
+        <li>On the mailing list, Zach asked: why not just compare the first address? Craig's reply: it checks only one script, needs software, and some descriptors have no first address. Convinced?</li>
+        <li>Should wallets show a "same wallet, different spelling" message when an old backup doesn't match?</li>
+        <li>Do we need a real wallet ID instead, or is this the right first step?</li>
+        <li>Should signing devices display the canonical checksum when you register a multisig?</li>
+        <li>How do you back up your multisig descriptor today, and have you ever compared two copies?</li>
+      </ul>
+    </section>
+  </main>
+
+  <nav class="nav" aria-label="Slide navigation">
+    <button id="prev" type="button" aria-label="Previous slide">← Prev</button>
+    <span class="counter" id="counter" aria-live="polite">1 / 8</span>
+    <button id="next" type="button" aria-label="Next slide">Next →</button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var counter = document.getElementById('counter');
+  var i = 0;
+
+  function fromHash() {
+    var n = parseInt((location.hash || '').replace('#', ''), 10);
+    return (n >= 1 && n <= slides.length) ? n - 1 : 0;
+  }
+  function show(n, push) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (s, k) { s.classList.toggle('active', k === i); });
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    if (push) { try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {} }
+  }
+  prev.addEventListener('click', function () { show(i - 1, true); });
+  next.addEventListener('click', function () { show(i + 1, true); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1, true); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1, true); }
+    else if (e.key === 'Home') { show(0, true); }
+    else if (e.key === 'End') { show(slides.length - 1, true); }
+  });
+  var x0 = null;
+  document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1), true);
+    x0 = null;
+  }, { passive: true });
+  window.addEventListener('hashchange', function () { show(fromHash(), false); });
+  show(fromHash(), false);
+})();
+</script>
+</body>
+</html>

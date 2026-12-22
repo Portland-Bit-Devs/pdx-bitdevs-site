@@ -35,6 +35,13 @@ If you can't make it to the main event please join us at Lutz Tavern around 9PM 
 
 ## Bitcoin Dev News
 
+- [BIP Draft: Canonical Form for Output Script Descriptors](https://github.com/craigraw/bips/blob/canonical-descriptor/bip-canonical-descriptor.md) ([PR #2422](https://github.com/bitcoin/bips/pull/2422), [mailing list](https://groups.google.com/g/bitcoindev/c/RAgajcn-gp4), [slides](/presentations/canonical-descriptors/))
+  - By Craig Raw of Sparrow: one standard way to write a descriptor, so matching backups give the same string and checksum
+  - Today the same wallet can be written many ways (`h` vs `'`, hex case, `sortedmulti()` key order), each with its own checksum
+  - Sorts keys in `sortedmulti()`, `sortedmulti_a()`, and `musig()` by their text, so no key derivation is needed and people can check the order by eye
+  - Always uses `h` for hardened steps; never reorders `multi()` keys or multipath tuples like `<0;1>`
+  - For backup, display, export, and comparison only: wallets must still accept non-canonical descriptors, and scripts don't change
+
 ## ECC Under Pressure
 
 - [Joint Statement from Anthropic and OpenAI on Recent Advances in Cryptography](https://www.anthropic.com/news/joint-statement-cryptography)
@@ -49,8 +56,34 @@ If you can't make it to the main event please join us at Lutz Tavern around 9PM 
   - Affected sites need a new certificate or visitors get a full-page warning; locally trusted private PKIs are exempt
   - Site operators are urged to move their own keys off P-256 and adopt hybrid X25519MLKEM768
 
+## PQC + Large Curves Proposals
+
+- [Hashstone: Hashcover + P-521](https://delvingbitcoin.org/t/hashstone-hashcover-p-521/3835) (jamesob, 2026-12-19)
+  - Soft fork with three changes: P2MR outputs (BIP360), SHRINCS hash-based signatures, and P-521 Schnorr signatures
+  - Keeps standalone secp256k1 in P2MR: spend cheaply as today, with P-521 or SHRINCS leaves as fallback
+  - P-521 overloads `CHECKSIG` (66-byte keys, 131-byte signatures); SHRINCS gets its own opcode
+  - Matt Corallo's objection: the fallback only helps if public keys stay hidden, but xpubs are shared with hardware wallets, multisig co-signers, and L2s
+  - BIP drafts in progress; binaries planned for Bitcoin Core, rbitcoin, and libbitcoin
+- [Waystone: Bitcoin Cryptography Upgrade Proposal](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) (sipa, 2026-12-17)
+  - P2MR with a single leaf type; a key prefix byte selects P-521, SHRINCS, or a hybrid, each with optional secp256k1
+  - No standalone secp256k1, so a `bc1z` address signals "safe against a weakened secp256k1"
+  - Drops the earlier Tripwire and mandatory SHRINCS backup branches after community push-back
+  - SHRINCS signatures: 5,777 bytes stateless, 548 to 4,615 bytes stateful
+  - Main debate: should consensus rules or wallet policy decide whether secp256k1 can be used alone?
+
 ## LN Dev News
 
 ## Bitcoin General News
+
+- [Cleaning Up Anyone-Can-Spend Outputs](https://x.com/mononautical/status/2133587023130759236)
+  - F2Pool swept the remaining undefined segwit version dust in four huge zero-fee transactions, recovering 0.2718 BTC
+  - [Earlier sweep](https://x.com/mononautical/status/2132408109314490472): almost 50k of these malformed outputs were still left for any miner to take
+  - No signature is needed, so spends use very little weight: about as profitable as a normal block at ~13 sats/vB
+- [High Transaction Count Blocks Appear](https://x.com/mononautical/status/2132321569913631016)
+  - Block 980072 has the 2nd highest transaction count and 6th most outputs of all time
+  - Mostly thousands of chained, out-of-band rune mints; P2A anchor outputs keep each one to just 80 vB
+- [23 BTC Up for Grabs](https://x.com/mononautical/status/2131039395256078398)
+  - 23.217 BTC ($1.13M) accidentally sent to undefined segwit version outputs, which are anyone-can-spend with a miner's help
+  - [Claimed two days later](https://x.com/mononautical/status/2131749623480152561): someone mined a solo block just to take it, since these spends are nonstandard and not relayed
 
 ## Tech News
